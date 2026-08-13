@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ID Card Print</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <h1>ID Card Batch Printer</h1>
+
+    <div class="tabs">
+      <button class="tab-button active" data-tab="photos">Upload Photos</button>
+      <button class="tab-button" data-tab="logo">Upload Logo</button>
+      <button class="tab-button" data-tab="school">School / Institution</button>
+    </div>
+
+    <div class="tab-contents">
+      <div class="tab-content" id="photos" style="display: block;">
+        <p>Select multiple photos to create ID cards. Accepted types: JPG, PNG.</p>
+        <input id="photosInput" type="file" accept="image/*" multiple>
+        <div class="controls">
+          <label>Orientation:
+            <select id="orientationSelect">
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </label>
+          <label>Cards per row:
+            <select id="perRowSelect">
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="tab-content" id="logo" style="display: none;">
+        <p>Upload a logo that will appear on each ID card (optional).</p>
+        <input id="logoInput" type="file" accept="image/*">
+        <div class="logo-preview" id="logoPreviewWrap" style="display:none;">
+          <p>Logo preview:</p>
+          <img id="logoPreview" src="" alt="logo preview">
+          <button id="clearLogo">Remove logo</button>
+        </div>
+      </div>
+
+      <div class="tab-content" id="school" style="display: none;">
+        <p>Enter school or institution name (appears on each card).</p>
+        <input type="text" id="schoolName" placeholder="School / Institution Name">
+        <p>Optional: enter a subtitle or class/department (appears smaller).</p>
+        <input type="text" id="subtitle" placeholder="Subtitle (e.g., Class of 2026)">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="generateBtn">Generate Cards</button>
+      <button id="printBtn" disabled>Print</button>
+      <button id="clearAll">Clear All</button>
+    </div>
+
+    <hr>
+
+    <div id="previewArea">
+      <p class="hint">Generated cards will appear below. Use the Print button to print them.</p>
+      <div id="cardsContainer"></div>
+    </div>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
