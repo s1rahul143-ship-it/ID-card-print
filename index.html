@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>ID Card Print</title>
+  <title>ID Card Print — Standard CR80</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="container">
-    <h1>ID Card Batch Printer</h1>
+    <h1>ID Card Batch Printer (Standard ID / CR80)</h1>
 
     <div class="tabs">
       <button class="tab-button active" data-tab="photos">Upload Photos</button>
@@ -27,7 +27,7 @@
               <option value="landscape">Landscape</option>
             </select>
           </label>
-          <label>Cards per row:
+          <label>Cards per row (preview only):
             <select id="perRowSelect">
               <option value="2">2</option>
               <option value="3" selected>3</option>
@@ -52,6 +52,13 @@
         <input type="text" id="schoolName" placeholder="School / Institution Name">
         <p>Optional: enter a subtitle or class/department (appears smaller).</p>
         <input type="text" id="subtitle" placeholder="Subtitle (e.g., Class of 2026)">
+
+        <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <label><input type="checkbox" id="includeId"> Include ID numbers</label>
+          <label>Start ID: <input type="number" id="startId" value="1000" min="0" style="width:110px"></label>
+        </div>
+
+        <p class="hint" style="margin-top:8px">Cards are generated in standard CR80 size (85.6mm × 53.98mm). Use Print to produce sheets — printer margins and scaling may affect final output.</p>
       </div>
     </div>
 
