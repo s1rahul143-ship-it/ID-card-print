@@ -4,28 +4,49 @@
   <meta charset="utf-8">
   <title>ID Card Generator</title>
   <link rel="stylesheet" href="/styles.css">
+  <style>
+    .form-section { margin-bottom: 20px; }
+    .required::after { content: " *"; color: red; }
+    .error { color: #d32f2f; font-size: 12px; margin-top: 4px; }
+    input:invalid { border-color: #d32f2f; }
+  </style>
 </head>
 <body>
   <main class="container">
     <h1>ID Card Generator</h1>
     <form id="uploadForm" action="/upload" method="post" enctype="multipart/form-data">
-      <label>Institution name
-        <input type="text" name="schoolName" placeholder="School or Institution name" required>
-      </label>
+      
+      <div class="form-section">
+        <label class="required">Institution name
+          <input type="text" name="schoolName" placeholder="School or Institution name" required>
+        </label>
+      </div>
 
-      <label>Logo (single image)
-        <input type="file" name="logo" accept="image/*">
-      </label>
+      <div class="form-section">
+        <label>Logo (optional - single image)
+          <input type="file" name="logo" accept="image/*">
+        </label>
+        <p class="hint">Recommended size: 200x200px or smaller</p>
+      </div>
 
-      <label>Signature (single image)
-        <input type="file" name="signature" accept="image/*">
-      </label>
+      <div class="form-section">
+        <label>Signature (optional - single image)
+          <input type="file" name="signature" accept="image/*">
+        </label>
+        <p class="hint">Recommended size: 200x100px or smaller</p>
+      </div>
 
-      <label>Person photos (multiple). Name files as personname_ddmmyyyy.ext
-        <input type="file" name="photos" accept="image/*" multiple required>
-      </label>
-
-      <p class="hint">Photos should be named exactly as: &lt;personname&gt;_&lt;ddmmyyyy&gt; (e.g. JohnDoe_12092004.jpg)</p>
+      <div class="form-section">
+        <label class="required">Person photos (multiple images)
+          <input type="file" name="photos" accept="image/*" multiple required id="photosInput">
+        </label>
+        <p class="hint">
+          📋 <strong>File naming format required:</strong> <code>&lt;personname&gt;_&lt;ddmmyyyy&gt;.ext</code>
+          <br>Examples: <code>JohnDoe_12092004.jpg</code>, <code>Jane Smith_05031999.png</code>
+          <br>This extracts the person's name and date of birth automatically.
+        </p>
+        <div id="filePreview" class="hint" style="margin-top: 10px;"></div>
+      </div>
 
       <div class="actions">
         <button type="submit">Upload & Generate Cards</button>
@@ -33,9 +54,70 @@
     </form>
 
     <section class="notes">
-      <h2>Printing</h2>
-      <p>The generated page opens in the browser. Use the Print dialog (Ctrl/Cmd+P) and set scale to fit. Each card is sized to standard CR80 (85.6mm × 53.98mm).</p>
+      <h2>📖 Instructions</h2>
+      <ol>
+        <li><strong>Institution name:</strong> Name of your school/organization (required)</li>
+        <li><strong>Logo & Signature:</strong> Optional assets that appear on every card</li>
+        <li><strong>Person photos:</strong> Must follow naming convention: <code>FirstName_DDMMYYYY.jpg</code></li>
+        <li>After upload, the page displays all generated cards</li>
+        <li>Click <strong>Print</strong> or use Ctrl/Cmd+P to print. Cards are CR80 (85.6mm × 53.98mm) size</li>
+      </ol>
+    </section>
+
+    <section class="notes">
+      <h2>💡 Tips</h2>
+      <ul>
+        <li>Use high-quality photo images (JPG or PNG)</li>
+        <li>Photo dimensions should be at least 100x120px</li>
+        <li>Logo and signature should be PNG with transparent background for best results</li>
+        <li>Ensure your browser allows file uploads from your device</li>
+      </ul>
     </section>
   </main>
+
+  <script>
+    // Real-time file naming validation
+    const photosInput = document.getElementById('photosInput');
+    const filePreview = document.getElementById('filePreview');
+    
+    photosInput.addEventListener('change', function() {
+      const files = Array.from(this.files);
+      let validCount = 0;
+      let invalidFiles = [];
+      
+      files.forEach(file => {
+        const nameRegex = /^(.+)_(\d{8})\.(jpg|jpeg|png|gif)$/i;
+        if (nameRegex.test(file.name)) {
+          validCount++;
+        } else {
+          invalidFiles.push(file.name);
+        }
+      });
+      
+      let preview = `<strong>✓ ${validCount}/${files.length} files properly named</strong>`;
+      if (invalidFiles.length > 0) {
+        preview += `<br><span class="error">⚠️ Invalid names (ignored): ${invalidFiles.slice(0, 3).join(', ')}${invalidFiles.length > 3 ? '...' : ''}</span>`;
+      }
+      filePreview.innerHTML = preview;
+    });
+
+    // Form submission validation
+    document.getElementById('uploadForm').addEventListener('submit', function(e) {
+      const schoolName = document.querySelector('input[name="schoolName"]').value.trim();
+      const photos = document.getElementById('photosInput').files;
+      
+      if (!schoolName) {
+        e.preventDefault();
+        alert('Please enter institution name');
+        return;
+      }
+      
+      if (photos.length === 0) {
+        e.preventDefault();
+        alert('Please select at least one photo');
+        return;
+      }
+    });
+  </script>
 </body>
 </html>
