@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ID Card Generator (static)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --card-w:85.6mm; /* CR80 width */
+      --card-h:53.98mm; /* CR80 height */
+      --bleed:0mm; /* set 3mm if you want bleed */
+    }
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;padding:18px;background:#f4f6f8}
+    .wrap{max-width:980px;margin:0 auto;background:#fff;padding:18px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+    h1{margin:0 0 12px;font-size:20px}
+    label{display:block;margin:8px 0;font-weight:600}
+    input[type="text"], input[type="file"]{display:block;margin-top:6px}
+    .hint{font-size:13px;color:#555;margin:6px 0 12px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    button{background:#0366d6;color:#fff;padding:10px 14px;border-radius:6px;border:0;cursor:pointer}
+    .small{background:#eee;color:#222;padding:8px;border-radius:6px;border:0}
+    /* cards area */
+    .cards-area{margin-top:18px}
+    .card-grid{display:flex;flex-wrap:wrap;gap:12px;padding:12px}
+    .card{
+      width:calc(var(--card-w) + var(--bleed) * 2);
+      height:calc(var(--card-h) + var(--bleed) * 2);
+      box-sizing:border-box;
+      background:#fff;
+      border:1px solid #bbb;
+      padding:4mm; /* inner padding for layout */
+      position:relative;
+      display:flex;
+      flex-direction:column;
+      justify-content:flex-start;
+      align-items:stretch;
+    }
+    .card-inner{display:flex;gap:8px;align-items:flex-start;flex:1}
+    .photo{width:28mm;height:38mm;object-fit:cover;border:1px solid #ccc}
+    .meta{flex:1;padding-left:4mm;display:flex;flex-direction:column;justify-content:flex-start}
+    .school{font-weight:800;text-align:center;margin-bottom:6px;font-size:14px}
+    .name{font-size:16px;font-weight:700;margin-bottom:4px}
+    .dob{font-size:13px;color:#222}
+    .idline{font-size:11px;color:#444;margin-top:8px}
+    .logo{position:absolute;left:6mm;top:6mm;width:12mm;height:12mm;object-fit:contain}
+    .signature{position:absolute;right:6mm;bottom:6mm;width:24mm;height:10mm;object-fit:contain;opacity:0.95}
+    .print-actions{margin-top:12px;display:flex;gap:10px;align-items:center}
+    .error{color:#c00;margin-top:8px}
+    @media print{
+      body,html{margin:0;padding:0}
+      .wrap{box-shadow:none;padding:0}
+      .card{page-break-inside:avoid;border:1px solid #777}
+      .print-no{display:none}
+      .card-grid{gap:6mm}
+    }
+    /* small helper for preview thumbnails */
+    .thumb{width:48px;height:48px;object-fit:cover;border:1px solid #ccc;margin-left:8px}
+    .row{display:flex;align-items:center}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>ID Card Generator (Static)</h1>
+
+    <label>Institution name
+      <input id="schoolName" type="text" placeholder="School or Institution name" />
+    </label>
+
+    <div class="row">
+      <label style="flex:1">Logo (optional)
+        <input id="logo" type="file" accept="image/*" />
+      </label>
+      <img id="logoThumb" class="thumb" alt="" style="display:none">
+    </div>
+
+    <div class="row" style="margin-top:8px">
+      <label style="flex:1">Signature (optional)
+        <input id="signature" type="file" accept="image/*" />
+      </label>
+      <img id="signThumb" class="thumb" alt="" style="display:none">
+    </div>
+
+    <label style="margin-top:12px">Person photos (multiple). Name files as personname_ddmmyyyy.ext
+      <input id="photos" type="file" accept="image/*" multiple />
+    </label>
+    <p class="hint">Example filename: John_Doe_12092004.jpg  — the last underscore-separated token is parsed as ddmmyyyy DOB. If the pattern isn't matched the filename is used as the name.</p>
+
+    <div class="controls print-no">
+      <button id="generateBtn">Generate Cards</button>
+      <button id="clearBtn" class="small">Clear</button>
+      <label class="small" style="display:flex;align-items:center;gap:8px">
+        <input id="bleedToggle" type="checkbox" /> Add 3mm bleed
+      </label>
+      <div style="margin-left:auto;font-size:13px;color:#555">Cards sized to CR80 (85.6 × 53.98 mm)</div>
+    </div>
+
+    <div class="error" id="error" role="status" aria-live="polite"></div>
+
+    <div class="cards-area" id="cardsArea" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 style="margin:6px 0">Preview / Print</h2>
+        <div class="print-actions print-no">
+          <button id="printBtn">Print</button>
+          <button id="downloadPdfBtn" class="small">(Optional) Save as PDF via browser Print</button>
+        </div>
+      </div>
+
+      <div class="card-grid" id="cardGrid" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script>
+    // Helpers
+    const $ = id => document.getElementById(id);
+    const logoInput = $('logo'), signInput = $('signature'), photosInput = $('photos');
+    const logoThumb = $('logoThumb'), signThumb = $('signThumb');
+    const schoolNameEl = $('schoolName');
+    const generateBtn = $('generateBtn'), clearBtn = $('clearBtn'), printBtn = $('printBtn');
+    const cardsArea = $('cardsArea'), cardGrid = $('cardGrid');
+    const errorEl = $('error'), bleedToggle = $('bleedToggle');
+
+    function reset(){
+      cardGrid.innerHTML = '';
+      cardsArea.style.display = 'none';
+      errorEl.textContent = '';
+      logoThumb.style.display = 'none';
+      signThumb.style.display = 'none';
+    }
+
+    function readFileAsDataURL(file){ return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = ()=>res(r.result);
+      r.onerror = ()=>rej(new Error('File read error'));
+      r.readAsDataURL(file);
+    })}
+
+    function parseFilename(name){
+      // strip extension
+      const base = name.replace(/\.[^/.]+$/, '');
+      const parts = base.split('_');
+      if(parts.length >= 2){
+        const dobToken = parts[parts.length-1];
+        const nameParts = parts.slice(0, parts.length-1);
+        // format ddmmyyyy -> dd/mm/yyyy if length 8
+        let dob = '';
+        if(/^\d{8}$/.test(dobToken)){
+          dob = dobToken.slice(0,2) + '/' + dobToken.slice(2,4) + '/' + dobToken.slice(4);
+        } else {
+          // fallback: keep token as-is
+          dob = dobToken;
+        }
+        const personName = nameParts.join(' ').replace(/[-.]+/g,' ').trim();
+        return { name: personName || base, dob };
+      }
+      return { name: base, dob: '' };
+    }
+
+    // show thumbs for logo/sign
+    logoInput.addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0];
+      if(!f){ logoThumb.style.display='none'; return; }
+      logoThumb.src = await readFileAsDataURL(f);
+      logoThumb.style.display='inline-block';
+    });
+    signInput.addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0];
+      if(!f){ signThumb.style.display='none'; return; }
+      signThumb.src = await readFileAsDataURL(f);
+      signThumb.style.display='inline-block';
+    });
+
+    generateBtn.addEventListener('click', async () => {
+      errorEl.textContent = '';
+      cardGrid.innerHTML = '';
+      const files = Array.from(photosInput.files || []);
+      if(files.length === 0){ errorEl.textContent = 'Please select one or more person photos.'; return; }
+
+      // optional: check image minimum recommended size (1011x637 px) for 300 DPI printing
+      // We'll warn but not block
+      const warnSizes = [];
+      for(const f of files){
+        // try to get image dimensions
+        const data = await readFileAsDataURL(f);
+        const img = new Image();
+        const dims = await new Promise((res) => {
+          img.onload = ()=>res({w:img.naturalWidth,h:img.naturalHeight});
+          img.onerror = ()=>res(null);
+          img.src = data;
+        });
+        if(dims && (dims.w < 900 || dims.h < 560)) warnSizes.push(f.name); // looser threshold
+      }
+      if(warnSizes.length){
+        errorEl.textContent = 'Warning: some images are smaller than recommended for high-quality print: ' + warnSizes.slice(0,5).join(', ');
+      } else {
+        errorEl.textContent = '';
+      }
+
+      // bleed toggle
+      const bleedOn = bleedToggle.checked;
+      document.documentElement.style.setProperty('--bleed', bleedOn ? '3mm' : '0mm');
+
+      // read logo & signature as data URLs
+      const logoData = logoInput.files[0] ? await readFileAsDataURL(logoInput.files[0]) : null;
+      const signData = signInput.files[0] ? await readFileAsDataURL(signInput.files[0]) : null;
+      const school = schoolNameEl.value || '';
+
+      // build cards
+      for(const f of files){
+        const dataUrl = await readFileAsDataURL(f);
+        const meta = parseFilename(f.name);
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          ${logoData ? '<img class="logo" src="' + logoData + '" alt="logo">' : ''}
+          <div class="card-inner">
+            <img class="photo" src="${dataUrl}" alt="${f.name}">
+            <div class="meta">
+              <div class="school">${escapeHtml(school)}</div>
+              <div class="name">${escapeHtml(meta.name)}</div>
+              <div class="dob">${meta.dob ? 'DOB: ' + escapeHtml(meta.dob) : ''}</div>
+              <div class="idline">File: ${escapeHtml(f.name)}</div>
+            </div>
+          </div>
+          ${signData ? '<img class="signature" src="' + signData + '" alt="signature">' : ''}
+        `;
+        cardGrid.appendChild(card);
+      }
+
+      cardsArea.style.display = 'block';
+      // scroll to preview
+      cardsArea.scrollIntoView({behavior:'smooth'});
+    });
+
+    clearBtn.addEventListener('click', ()=> {
+      photosInput.value = '';
+      logoInput.value = '';
+      signInput.value = '';
+      schoolNameEl.value = '';
+      reset();
+    });
+
+    printBtn.addEventListener('click', ()=> window.print());
+
+    function escapeHtml(s){ if(!s) return ''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    // init
+    reset();
+  </script>
+</body>
+</html>
