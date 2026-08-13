@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>ID Card Generator</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="container">
+    <h1>ID Card Generator</h1>
+    <form id="uploadForm" action="/upload" method="post" enctype="multipart/form-data">
+      <label>Institution name
+        <input type="text" name="schoolName" placeholder="School or Institution name" required>
+      </label>
+
+      <label>Logo (single image)
+        <input type="file" name="logo" accept="image/*">
+      </label>
+
+      <label>Signature (single image)
+        <input type="file" name="signature" accept="image/*">
+      </label>
+
+      <label>Person photos (multiple). Name files as personname_ddmmyyyy.ext
+        <input type="file" name="photos" accept="image/*" multiple required>
+      </label>
+
+      <p class="hint">Photos should be named exactly as: &lt;personname&gt;_&lt;ddmmyyyy&gt; (e.g. JohnDoe_12092004.jpg)</p>
+
+      <div class="actions">
+        <button type="submit">Upload & Generate Cards</button>
+      </div>
+    </form>
+
+    <section class="notes">
+      <h2>Printing</h2>
+      <p>The generated page opens in the browser. Use the Print dialog (Ctrl/Cmd+P) and set scale to fit. Each card is sized to standard CR80 (85.6mm × 53.98mm).</p>
+    </section>
+  </main>
+</body>
+</html>
